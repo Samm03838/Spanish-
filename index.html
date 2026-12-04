@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palabras – Spanish Vocab Quiz</title>
+<style>
+:root{--bg:#f6f5ff;--card:#fff;--tx:#1b1a2e;--mut:#6b6a85;--ac:#5b5bf0;--ac2:#8b5cf6;--ok:#16a34a;--bad:#dc2626;--bd:#e4e2f5;--okbg:#dcfce7;--badbg:#fee2e2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f0e1a;--card:#1a1930;--tx:#f0efff;--mut:#9a98bd;--bd:#2d2b4d;--okbg:#0f3a22;--badbg:#431a1a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f0e1a;--card:#1a1930;--tx:#f0efff;--mut:#9a98bd;--bd:#2d2b4d;--okbg:#0f3a22;--badbg:#431a1a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.w{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:28px;margin:0;letter-spacing:-.5px}
+h1 span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:0 0 6px;font-size:20px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:10px}
+.sub{color:var(--mut);margin:2px 0 0;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 18px rgba(80,70,200,.06)}
+.btn{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.btn.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.btn.d{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=text],textarea,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:220px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:10px 0}
+.chk input{width:18px;height:18px}
+.bar{height:8px;background:var(--bd);border-radius:99px;overflow:hidden;margin:6px 0 22px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .3s}
+.q{font-size:34px;font-weight:700;text-align:center;margin:26px 0;letter-spacing:-.5px;word-break:break-word}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--bd);color:var(--mut)}
+.fb{padding:12px 14px;border-radius:12px;margin-top:14px;font-weight:600}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.no{background:var(--badbg);color:var(--bad)}
+.score{font-size:64px;font-weight:800;text-align:center;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--bd);text-align:left}
+.sc{overflow-x:auto}
+.mut{color:var(--mut);font-size:14px}
+.empty{text-align:center;padding:40px 10px;color:var(--mut)}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;border-radius:14px;border:2px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit;font-size:18px;cursor:pointer}
+.opt b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--bd);font-size:13px;color:var(--mut)}
+.opt:hover:not(:disabled){border-color:var(--ac)}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.no{border-color:var(--bad);background:var(--badbg)}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:5px;margin-bottom:18px}
+.tab{flex:1;border:0;background:transparent;color:var(--mut);padding:10px 6px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff}
+.lst{padding:10px 12px;border:1px solid var(--bd);border-radius:12px;margin:8px 0}
+</style></head>
+<body><div class="w" id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mem=[];
+function load(){try{return JSON.parse(localStorage.getItem('palabras.lists')||'[]')}catch(e){return mem}}
+function save(){try{localStorage.setItem('palabras.lists',JSON.stringify(S.lists))}catch(e){mem=S.lists}}
+const S={tab:'lists',sel:[],pool:[],view:'home',lists:load(),cur:null,draft:null,quiz:null,sample:null,photo:true,status:'',confirm:null};
+
+(async()=>{try{const s=await claude.use('sample');if(s){try{if((await s.limits()).images)S.sample=s}catch(e){S.sample=s}render()}}catch(e){}})();
+
+function parse(t){const out=[];t.split(/\n/).forEach(l=>{l=l.trim();if(!l)return;let m=l.split(/\t| [-–—=:] |[–—=;]|:/);if(m.length<2)m=l.split(/ - |-|,|\s{2,}/);if(m.length>=2){const es=m[0].trim(),en=m.slice(1).join(' ').trim();if(es&&en)out.push({es,en})}});return out}
+const words=l=>l.words.map(w=>w.es+' - '+w.en).join('\n');
+
+function norm(s,strict){s=s.toLowerCase().trim().replace(/[¿¡?!.,;:"“”]/g,'').replace(/\s+/g,' ');if(!strict){s=s.replace(/ñ/g,'\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u0001/g,'ñ')}return s}
+const art=s=>s.replace(/^(to|the|a|an|el|la|los|las|un|una)\s+/,'');
+function alts(a){return a.replace(/\(.*?\)/g,' ').split(/[\/;,]/).map(x=>x.trim()).filter(Boolean)}
+function grade(input,ans,strict){const g=norm(input,strict);if(!g)return{ok:false};const targets=alts(ans);targets.push(ans);
+ for(const t of targets){const n=norm(t,strict);if(g===n||art(g)===art(n))return{ok:true}}
+ if(strict===false){for(const t of targets){const n=norm(t,true);if(norm(input,true)!==n&&(g===norm(t,false)))return{ok:true,accent:true}}}
+ return{ok:false}}
+
+function render(){const a=$('#app');({home,edit,setup,pick:chooser,quiz,result})[S.view](a);if(S.view==='home'||S.view==='pick'){const tb=S.view==='home'?'lists':S.tab;a.insertAdjacentHTML('afterbegin',`<div class="tabs">${[['lists','My Lists'],['type','Type Quiz'],['mc','Multiple Choice']].map(([k,n])=>`<button class="tab${tb===k?' on':''}" data-t="${k}">${n}</button>`).join('')}</div>`);a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.view=S.tab==='lists'?'home':'pick';render()})}}
+function home(a){
+ a.innerHTML=`<div class="top"><div><h1>Palabras <span>·</span> Vocab</h1><p class="sub">Snap a vocab sheet, then quiz yourself by typing.</p></div><button class="btn" id="new">+ New list</button></div>`+
+ (S.lists.length?S.lists.map((l,i)=>{const miss=l.words.filter(w=>w.miss>0).length;return `<div class="card"><h2>${esc(l.name)}</h2><p class="sub">${l.words.length} words${miss?` · ${miss} to review`:''}</p><div class="row" style="margin-top:12px"><button class="btn" data-q="${i}">Type quiz</button><button class="btn g" data-k="${i}">Multiple choice</button>${miss?`<button class="btn g" data-m="${i}">Practice missed (${miss})</button>`:''}<button class="btn g" data-e="${i}">Edit</button><button class="btn g" data-d="${i}">${S.confirm===i?'Tap again to delete':'Delete'}</button></div></div>`}).join(''):`<div class="card empty"><div style="font-size:42px">📸</div><p>No lists yet. Create one by typing words or uploading a photo of your vocab sheet.</p></div>`);
+ $('#new').onclick=()=>{S.cur=null;S.draft={name:'',text:''};S.status='';S.view='edit';render()};
+ a.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.sel=[+b.dataset.q];S.tab='type';S.view='pick';render()});
+ a.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.sel=[+b.dataset.k];S.tab='mc';S.view='pick';render()});
+ a.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const l=S.lists[+b.dataset.m];S.cur=+b.dataset.m;start(l.words.filter(w=>w.miss>0),{mode:'type',pool:l.words,dir:'es',strict:false,shuffle:true})});
+ a.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const i=+b.dataset.e;S.cur=i;S.draft={name:S.lists[i].name,text:words(S.lists[i])};S.status='';S.view='edit';render()});
+ a.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;if(S.confirm===i){S.lists.splice(i,1);S.confirm=null;S.sel=[];save()}else S.confirm=i;render()});
+}
+
+async function ocr(blob){if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});return (await Tesseract.recognize(blob,'spa+eng')).data.text}
+async function shrink(file){const img=await createImageBitmap(file);const k=Math.min(1,1800/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
+
+function edit(a){
+ const d=S.draft;
+ a.innerHTML=`<div class="top"><h1>${S.cur===null?'New list':'Edit list'}</h1><button class="btn g" id="bk">Cancel</button></div><div class="card">
+ <label for="nm" style="margin-top:0">List name</label><input type="text" id="nm" placeholder="e.g. Unit 4 – La comida" value="${esc(d.name)}">
+ ${S.photo?`<label>Upload a photo of your vocab sheet</label><div class="row"><input type="file" id="ph" accept="image/*" multiple style="display:none"><button class="btn" id="pb">📷 Choose photo(s)</button><span class="mut" id="st">${esc(S.status)}</span></div><p class="mut">Works with printed or handwritten sheets, two-column lists, or tables. Review the results below before saving.</p>`:`<p class="mut">Photo recognition isn’t available in this view, but you can type or paste words below.</p>`}
+ <label for="tx">Words (one per line: Spanish - English)</label><textarea id="tx" placeholder="la manzana - apple&#10;correr - to run&#10;la casa - house">${esc(d.text)}</textarea>
+ <p class="mut" id="cnt"></p><button class="btn" id="sv">Save list</button></div>`;
+ const cnt=()=>{const n=parse($('#tx').value).length;$('#cnt').textContent=n+' word pairs detected';$('#sv').disabled=n<1};
+ $('#tx').oninput=()=>{d.text=$('#tx').value;cnt()};$('#nm').oninput=()=>d.name=$('#nm').value;cnt();
+ $('#bk').onclick=()=>{S.view='home';render()};
+ $('#sv').onclick=()=>{const w=parse($('#tx').value);const old=S.cur!==null?S.lists[S.cur].words:[];w.forEach(x=>{const o=old.find(y=>y.es===x.es&&y.en===x.en);if(o&&o.miss)x.miss=o.miss});const l={name:$('#nm').value.trim()||'Untitled list',words:w};if(S.cur===null)S.lists.unshift(l);else S.lists[S.cur]=l;S.sel=[];save();S.view='home';render()};
+ if(S.photo){$('#pb').onclick=()=>$('#ph').click();
+  $('#ph').onchange=async e=>{const files=[...e.target.files];if(!files.length)return;$('#pb').disabled=true;let added=0;
+   for(let i=0;i<files.length;i++){S.status=`Reading photo ${i+1} of ${files.length}…`;$('#st').textContent=S.status;
+    try{const b=await shrink(files[i]);if(!S.sample){const ls=(await ocr(b)).split('\n').map(x=>x.trim()).filter(x=>x.length>2);added+=ls.length;$('#tx').value=($('#tx').value.trim()?$('#tx').value.trim()+'\n':'')+ls.join('\n');d.text=$('#tx').value;continue}
+     const r=await S.sample('This image is a Spanish vocabulary sheet. Extract every Spanish word or phrase with its English translation, keeping accents and ñ exactly, and including articles (el/la) if shown. If the sheet is only Spanish or only English, translate the missing side yourself. Skip headings and page numbers. Reply with ONLY a JSON array like [{"es":"la manzana","en":"apple"}], no markdown.',{images:[b],modelTier:'default',cache:false});
+     const j=JSON.parse(r.text.replace(/```json|```/g,'').trim());
+     const t=j.filter(x=>x&&x.es&&x.en).map(x=>x.es+' - '+x.en).join('\n');added+=j.length;
+     $('#tx').value=($('#tx').value.trim()?$('#tx').value.trim()+'\n':'')+t;d.text=$('#tx').value;
+    }catch(err){S.status='Couldn’t read photo '+(i+1)+(err&&err.code==='not_granted'?' (permission was declined)':'. Try a clearer, well-lit shot.');$('#st').textContent=S.status}}
+   if(added)S.status=`Added ${added} words. Check them below, fix any mistakes, then save.`;$('#st').textContent=S.status;$('#pb').disabled=false;e.target.value='';cnt()}}
+}
+
+function setup(a){
+ const l=S.lists[S.cur];
+ a.innerHTML=`<div class="top"><h1>${esc(l.name)}</h1><button class="btn g" id="bk">Back</button></div><div class="card"><p class="sub">${l.words.length} words</p>
+ <label for="dr">Quiz direction</label><select id="dr"><option value="es">Spanish → English</option><option value="en">English → Spanish</option><option value="mix">Mixed</option></select>
+ <label for="md">Answer style</label><select id="md"><option value="type">Type the answer</option><option value="mc">Multiple choice</option></select>
+ <label class="chk"><input type="checkbox" id="sh" checked> Shuffle words</label>
+ <label class="chk"><input type="checkbox" id="ac"> Require accents (á, é, ñ…) to be exact</label>
+ <button class="btn" id="go" style="margin-top:8px">Start quiz</button></div>`;
+ $('#bk').onclick=()=>{S.view='home';render()};
+ $('#go').onclick=()=>start(l.words,{mode:$('#md').value,dir:$('#dr').value,strict:$('#ac').checked,shuffle:$('#sh').checked})
+}
+
+function chooser(a){
+ const mc=S.tab==='mc',n=S.lists.length;S.sel=S.sel.filter(i=>i<n);
+ a.innerHTML=`<div class="card"><h2>${mc?'Multiple choice':'Type the answer'}</h2><p class="sub">${mc?'Pick the correct answer from four choices.':'You see the Spanish word and type the English.'} Choose one or more of your saved lists.</p>`+
+ (n?`<div style="margin-top:10px">${S.lists.map((l,i)=>`<label class="chk lst"><input type="checkbox" data-s="${i}" ${S.sel.includes(i)?'checked':''}><span>${esc(l.name)} <span class="mut">· ${l.words.length} words</span></span></label>`).join('')}</div>`:`<div class="empty">No saved lists yet. Create one in My Lists.</div>`)+
+ (mc?`<label for="dr">Direction</label><select id="dr"><option value="es">Spanish → English</option><option value="en">English → Spanish</option></select>`:'')+
+ `<label class="chk"><input type="checkbox" id="sh" checked> Shuffle words</label>`+(mc?'':`<label class="chk"><input type="checkbox" id="ac"> Require accents to be exact</label>`)+
+ `<div class="row" style="margin-top:10px"><button class="btn g" id="sa">Select all</button><button class="btn" id="go">Start</button></div></div>`;
+ const go=$('#go');if(!n){go.disabled=true;$('#sa').style.display='none'}
+ const sync=()=>{S.sel=[...a.querySelectorAll('[data-s]')].filter(c=>c.checked).map(c=>+c.dataset.s);go.disabled=!S.sel.length};sync();
+ a.querySelectorAll('[data-s]').forEach(c=>c.onchange=sync);
+ $('#sa').onclick=()=>{const all=S.sel.length<n;a.querySelectorAll('[data-s]').forEach(c=>c.checked=all);sync()};
+ go.onclick=()=>{const ws=S.sel.flatMap(i=>S.lists[i].words);if(!ws.length)return;start(ws,{mode:S.tab,pool:ws,dir:mc?$('#dr').value:'es',strict:mc?false:$('#ac').checked,shuffle:$('#sh').checked})}
+}
+function start(ws,o){S.pool=o.pool||ws;let q=ws.map(w=>({w,d:o.dir==='mix'?(Math.random()<.5?'es':'en'):o.dir}));
+ if(o.shuffle)for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}
+ S.quiz={q,i:0,o,res:[],fb:null};S.view='quiz';render()}
+
+function quiz(a){
+ const Q=S.quiz,it=Q.q[Q.i],w=it.w,prompt=it.d==='es'?w.es:w.en,ans=it.d==='es'?w.en:w.es;
+ if(Q.o.mode==='mc'&&it.ch===undefined){const tx=x=>it.d==='es'?x.en:x.es;let o=[...new Set(S.pool.map(tx).filter(x=>x!==ans))].sort(()=>Math.random()-.5).slice(0,3);o.push(ans);o.sort(()=>Math.random()-.5);it.ch=o.length>=2?o:null}
+ const mc=Q.o.mode==='mc'&&!!it.ch;
+ const opts=mc?`<div class="opts">${it.ch.map((c,i)=>`<button class="opt${Q.fb?(c===ans?' ok':(c===Q.fb.val?' no':'')):''}" data-o="${i}" ${Q.fb?'disabled':''}><b>${i+1}</b> ${esc(c)}</button>`).join('')}</div>`:`<input type="text" id="an" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your answer" ${Q.fb?'disabled':''}>`;
+ a.innerHTML=`<div class="top"><span class="tag">${Q.i+1} / ${Q.q.length}</span><button class="btn g" id="qt">Quit</button></div><div class="bar"><i style="width:${Q.i/Q.q.length*100}%"></i></div>
+ <div class="card"><div class="mut" style="text-align:center">Translate to ${it.d==='es'?'English':'Spanish'}</div><div class="q">${esc(prompt)}</div>
+ ${opts}
+ ${it.d==='en'&&!mc?`<div class="row" style="margin-top:8px">${['á','é','í','ó','ú','ñ','ü','¿','¡'].map(c=>`<button class="btn g" data-c="${c}" style="padding:6px 12px">${c}</button>`).join('')}</div>`:''}
+ ${Q.fb?`<div class="fb ${Q.fb.ok?'ok':'no'}">${Q.fb.ok?(Q.fb.accent?'Correct! Watch the accents: '+esc(ans):'Correct!'):'Not quite. Answer: '+esc(ans)}</div>`:''}
+ <div style="margin-top:14px"><button class="btn" id="ck" ${mc&&!Q.fb?'style="display:none"':''}>${Q.fb?(Q.i+1<Q.q.length?'Next →':'See results'):'Check'}</button></div></div>`;
+ const inp=$('#an');if(inp){if(Q.fb)inp.value=Q.fb.val;else inp.focus()}
+ a.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{inp.value+=b.dataset.c;inp.focus()});
+ $('#qt').onclick=()=>{S.view='home';render()};
+ const go=()=>{if(!Q.fb){if(mc)return;const v=inp.value,g=grade(v,ans,Q.o.strict);Q.fb={...g,val:v};Q.res.push({w,prompt,ans,val:v,ok:g.ok});
+   if(g.ok){if(w.miss)w.miss=0}else w.miss=(w.miss||0)+1;save()}
+  else{Q.fb=null;Q.i++;if(Q.i>=Q.q.length)S.view='result'}
+  render()};
+ $('#ck').onclick=go;if(inp)inp.onkeydown=e=>{if(e.key==='Enter')go()};
+ const pick=c=>{if(Q.fb)return;const ok=c===ans;Q.fb={ok,val:c};Q.res.push({w,prompt,ans,val:c,ok});if(ok){if(w.miss)w.miss=0}else w.miss=(w.miss||0)+1;save();render()};
+ a.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>pick(it.ch[+b.dataset.o]));
+ document.onkeydown=e=>{if(mc&&!Q.fb&&/^[1-9]$/.test(e.key)&&it.ch[+e.key-1]!==undefined)pick(it.ch[+e.key-1]);else if(Q.fb&&e.key==='Enter'){document.onkeydown=null;go()}};
+}
+
+function result(a){
+ document.onkeydown=null;
+ const R=S.quiz.res,n=R.length,c=R.filter(r=>r.ok).length,pct=Math.round(c/n*100),bad=R.filter(r=>!r.ok);
+ const letter=pct>=90?'A':pct>=80?'B':pct>=70?'C':pct>=60?'D':'F';
+ a.innerHTML=`<div class="card"><div class="mut" style="text-align:center">Your score</div><div class="score">${pct}% <span style="font-size:32px;color:var(--mut)">${letter}</span></div><p class="sub" style="text-align:center">${c} of ${n} correct</p>
+ <div class="row" style="justify-content:center;margin-top:14px">${bad.length?`<button class="btn" id="pm">Practice ${bad.length} missed</button>`:''}<button class="btn g" id="ag">Redo all</button><button class="btn g" id="hm">Done</button></div></div>
+ <div class="card sc"><h2>Review</h2><table><tr><th></th><th>Prompt</th><th>Your answer</th><th>Correct</th></tr>${R.map(r=>`<tr><td>${r.ok?'✅':'❌'}</td><td>${esc(r.prompt)}</td><td>${esc(r.val||'—')}</td><td>${esc(r.ans)}</td></tr>`).join('')}</table></div>`;
+ const o=S.quiz.o;
+ if(bad.length)$('#pm').onclick=()=>start(bad.map(r=>r.w),{...o,shuffle:true});
+ $('#ag').onclick=()=>start(R.map(r=>r.w),{...o,shuffle:true});
+ $('#hm').onclick=()=>{S.view='home';render()};
+}
+render();
+</script></body></html>

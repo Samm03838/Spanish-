@@ -22,7 +22,7 @@ h2{margin:0 0 6px;font-size:20px}
 .btn.d{background:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input[type=text],textarea,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+input[type=text],input[type=password],textarea,select{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
 textarea{min-height:220px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:14px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 .chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:10px 0}
@@ -56,7 +56,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let mem=[];
 function load(){try{return JSON.parse(localStorage.getItem('palabras.lists')||'[]')}catch(e){return mem}}
-function save(){try{localStorage.setItem('palabras.lists',JSON.stringify(S.lists))}catch(e){mem=S.lists}}
+function save(){try{localStorage.setItem('palabras.lists',JSON.stringify(S.lists))}catch(e){mem=S.lists}if(sess){setMeta({dirty:true});clearTimeout(pt);pt=setTimeout(push,1200)}}
 const S={tab:'lists',sel:[],pool:[],view:'home',lists:load(),cur:null,draft:null,quiz:null,sample:null,photo:true,status:'',confirm:null};
 
 (async()=>{try{const s=await claude.use('sample');if(s){try{if((await s.limits()).images)S.sample=s}catch(e){S.sample=s}render()}}catch(e){}})();
@@ -72,12 +72,35 @@ function grade(input,ans,strict){const g=norm(input,strict);if(!g)return{ok:fals
  if(strict===false){for(const t of targets){const n=norm(t,true);if(norm(input,true)!==n&&(g===norm(t,false)))return{ok:true,accent:true}}}
  return{ok:false}}
 
+const SB='https://bolbknhdgbimdykulpge.supabase.co',KEY='sb_publishable_0mcFHh9DM82NCF6HkWkFBg_kqJyvexM';
+let sess=null,pt=null,syncMsg='';try{sess=JSON.parse(localStorage.getItem('palabras.sess')||'null')}catch(e){}
+const meta=()=>{try{return JSON.parse(localStorage.getItem('palabras.meta')||'{}')}catch(e){return{}}};
+const setMeta=m=>{try{localStorage.setItem('palabras.meta',JSON.stringify({...meta(),...m}))}catch(e){}};
+const setSync=m=>{syncMsg=m;const e=document.getElementById('sy');if(e)e.textContent=m};
+async function api(path,opt={},tok){const r=await fetch(SB+path,{...opt,headers:{apikey:KEY,'Content-Type':'application/json',...(tok?{Authorization:'Bearer '+tok}:{}),...(opt.headers||{})}});const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.msg||j.error_description||j.message||j.error))||('Error '+r.status));return j}
+function setSess(j){sess={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-60000,uid:j.user.id,email:j.user.email};try{localStorage.setItem('palabras.sess',JSON.stringify(sess))}catch(e){}}
+async function token(){if(!sess)return null;if(Date.now()>sess.exp){try{setSess(await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:sess.refresh})}))}catch(e){return null}}return sess.access}
+function merge(a,b){const out=JSON.parse(JSON.stringify(a));b.forEach(x=>{const i=out.findIndex(y=>y.name===x.name);if(i<0)out.push(x);else x.words.forEach(w=>{const o=out[i].words.find(y=>y.es===w.es&&y.en===w.en);if(!o)out[i].words.push(w);else if((w.miss||0)>(o.miss||0))o.miss=w.miss})});return out}
+async function push(){const t=await token();if(!t)return;try{const r=await api('/rest/v1/user_lists',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({user_id:sess.uid,data:S.lists,updated_at:new Date().toISOString()})},t);setMeta({seen:r&&r[0]?r[0].updated_at:null,dirty:false});setSync('Synced ✓')}catch(e){setSync('Offline. Will sync later.')}}
+async function pull(){const t=await token();if(!t){setSync('Please sign in again');return}setSync('Syncing…');try{const r=await api('/rest/v1/user_lists?select=data,updated_at',{},t),rem=r&&r[0],m=meta();
+ if(rem&&rem.updated_at!==m.seen){if(m.dirty)S.lists=merge(S.lists,rem.data||[]);else S.lists=rem.data||[];try{localStorage.setItem('palabras.lists',JSON.stringify(S.lists))}catch(e){mem=S.lists}setMeta({seen:rem.updated_at});if(m.dirty)await push();else setSync('Synced ✓')}
+ else if(m.dirty||!rem)await push();else setSync('Synced ✓')}catch(e){setSync('Couldn’t sync: '+e.message)}}
+function acct(){if(sess)return `<div class="card"><div class="row" style="justify-content:space-between"><div><b>☁️ ${esc(sess.email)}</b><div class="mut" id="sy">${esc(syncMsg)}</div></div><div class="row"><button class="btn g" id="sn">Sync now</button><button class="btn g" id="so">Sign out</button></div></div></div>`;
+ return `<div class="card"><h2>Sign in to sync across devices</h2><p class="sub">Type an email and password to save your lists to your account.</p><input type="text" id="em" placeholder="Email" autocomplete="email" style="margin-top:10px"><input type="password" id="pw" placeholder="Password (6+ characters)" autocomplete="current-password" style="margin-top:8px"><div class="row" style="margin-top:10px"><button class="btn" id="si">Sign in</button><button class="btn g" id="su">Create account</button></div><p class="mut" id="am"></p></div>`}
+function bindAcct(){const g=id=>document.getElementById(id);
+ if(sess){g('so').onclick=()=>{sess=null;try{localStorage.removeItem('palabras.sess')}catch(e){}syncMsg='';render()};g('sn').onclick=async()=>{await pull();if(S.view==='home')render()}}
+ else{const go=async mode=>{const em=g('em').value.trim(),pw=g('pw').value,m=g('am');if(!em||pw.length<6){m.textContent='Enter an email and a password of 6+ characters.';return}m.textContent='Working…';
+  try{const j=await api(mode==='up'?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:em,password:pw})});
+   if(!j||!j.access_token){m.textContent='Account created. Check your email to confirm it, then sign in.';return}
+   setSess(j);setMeta({seen:null,dirty:true});await pull();render()}catch(e){m.textContent=e.message==='Failed to fetch'?'Can’t reach the server. Syncing works on your GitHub site, not inside Claude.':e.message}};
+  g('si').onclick=()=>go('in');g('su').onclick=()=>go('up')}}
 function render(){const a=$('#app');({home,edit,setup,pick:chooser,quiz,result})[S.view](a);if(S.view==='home'||S.view==='pick'){const tb=S.view==='home'?'lists':S.tab;a.insertAdjacentHTML('afterbegin',`<div class="tabs">${[['lists','My Lists'],['type','Type Quiz'],['mc','Multiple Choice']].map(([k,n])=>`<button class="tab${tb===k?' on':''}" data-t="${k}">${n}</button>`).join('')}</div>`);a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.view=S.tab==='lists'?'home':'pick';render()})}}
 function home(a){
- a.innerHTML=`<div class="top"><div><h1>Palabras <span>·</span> Vocab</h1><p class="sub">Snap a vocab sheet, then quiz yourself by typing.</p></div><button class="btn" id="new">+ New list</button></div>`+
+ a.innerHTML=`<div class="top"><div><h1>Palabras <span>·</span> Vocab</h1><p class="sub">Snap a vocab sheet, then quiz yourself by typing.</p></div><button class="btn" id="new">+ New list</button></div>`+acct()+
  (S.lists.length?S.lists.map((l,i)=>{const miss=l.words.filter(w=>w.miss>0).length;return `<div class="card"><h2>${esc(l.name)}</h2><p class="sub">${l.words.length} words${miss?` · ${miss} to review`:''}</p><div class="row" style="margin-top:12px"><button class="btn" data-q="${i}">Type quiz</button><button class="btn g" data-k="${i}">Multiple choice</button>${miss?`<button class="btn g" data-m="${i}">Practice missed (${miss})</button>`:''}<button class="btn g" data-e="${i}">Edit</button><button class="btn g" data-d="${i}">${S.confirm===i?'Tap again to delete':'Delete'}</button></div></div>`}).join(''):`<div class="card empty"><div style="font-size:42px">📸</div><p>No lists yet. Create one by typing words or uploading a photo of your vocab sheet.</p></div>`)+`<div class="card"><h2>Move lists to another device</h2><p class="sub">Tap Show my code, copy it, then paste it on your other device and tap Import. Existing lists are kept.</p><textarea id="bk" style="min-height:90px" placeholder="Your code appears here, or paste a code to import"></textarea><div class="row" style="margin-top:10px"><button class="btn g" id="ex">Show my code</button><button class="btn" id="im">Import</button></div><p class="mut" id="bm"></p></div>`;
  $('#ex').onclick=()=>{const t=$('#bk');t.value=btoa(unescape(encodeURIComponent(JSON.stringify(S.lists))));t.select();try{document.execCommand('copy');$('#bm').textContent='Code copied. Paste it on your other device.'}catch(e){$('#bm').textContent='Select all and copy the code.'}};
  $('#im').onclick=()=>{try{const l=JSON.parse(decodeURIComponent(escape(atob($('#bk').value.trim()))));if(!Array.isArray(l))throw 0;l.forEach(x=>{if(x&&x.name&&Array.isArray(x.words)){const i=S.lists.findIndex(y=>y.name===x.name);if(i<0)S.lists.push(x);else x.words.forEach(w=>{if(!S.lists[i].words.some(y=>y.es===w.es&&y.en===w.en))S.lists[i].words.push(w)})}});save();S.sel=[];render()}catch(e){$('#bm').textContent='That code didn’t work. Copy the whole code and try again.'}};
+ bindAcct();
  $('#new').onclick=()=>{S.cur=null;S.draft={name:'',text:''};S.status='';S.view='edit';render()};
  a.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.sel=[+b.dataset.q];S.tab='type';S.view='pick';render()});
  a.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.sel=[+b.dataset.k];S.tab='mc';S.view='pick';render()});
@@ -178,4 +201,5 @@ function result(a){
  $('#hm').onclick=()=>{S.view='home';render()};
 }
 render();
+if(sess)pull().then(()=>{if(S.view==='home')render()});
 </script></body></html>
